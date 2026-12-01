@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Downloads</title>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --bg-grad: radial-gradient(1200px 600px at 50% -10%, #e4ebf7 0%, #f3f5f9 60%);
+      --card: #ffffff;
+      --text: #18212f;
+      --muted: #6b7788;
+      --border: #e6eaf1;
+      --row-hover: #f7f9fc;
+      --accent: #2563eb;
+      --accent-hover: #1d4fc4;
+      --shadow: 0 10px 40px rgba(24, 33, 47, 0.08);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f141c;
+        --bg-grad: radial-gradient(1200px 600px at 50% -10%, #1a2433 0%, #0f141c 60%);
+        --card: #171e2a;
+        --text: #e8edf5;
+        --muted: #8b97aa;
+        --border: #263041;
+        --row-hover: #1c2535;
+        --accent: #4f8bff;
+        --accent-hover: #6b9eff;
+        --shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: var(--bg);
+      background-image: var(--bg-grad);
+      color: var(--text);
+      font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 560px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      padding: 32px 32px 20px;
+    }
+
+    .header h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      letter-spacing: -0.01em;
+    }
+
+    .header p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .list {
+      border-top: 1px solid var(--border);
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 32px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s ease;
+    }
+
+    .row:last-child {
+      border-bottom: none;
+    }
+
+    .row:hover {
+      background: var(--row-hover);
+    }
+
+    .badge {
+      flex: 0 0 auto;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+
+    .info {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .name {
+      font-weight: 600;
+      font-size: 0.97rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .size {
+      margin-top: 2px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      background: var(--accent);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: 10px;
+      transition: background 0.15s ease, transform 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn:active {
+      transform: translateY(0);
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .status {
+      padding: 36px 32px 40px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .spinner {
+      width: 22px;
+      height: 22px;
+      margin: 0 auto 12px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 480px) {
+      .header, .row { padding-left: 20px; padding-right: 20px; }
+      .row { gap: 12px; }
+      .btn span { display: none; }
+      .btn { padding: 10px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <h1>Downloads</h1>
+      <p id="subtitle">Loading files…</p>
+    </div>
+    <div id="content">
+      <div class="status"><div class="spinner"></div>Fetching file list…</div>
+    </div>
+  </div>
+
+  <script>
+    // Optional: only fill these in if auto-detection fails (e.g. custom domain).
+    const OWNER_OVERRIDE = "";
+    const REPO_OVERRIDE = "";
+
+    // Files that should never appear in the list (compared in lowercase).
+    const EXCLUDE = [
+      "index.html", "404.html", "readme.md", "license", "license.md",
+      "cname", ".nojekyll", ".gitignore", ".gitattributes"
+    ];
+
+    const COLORS = {
+      xlsx: "#1d6f42", xls: "#1d6f42", xlsm: "#1d6f42", csv: "#2e8b57",
+      docx: "#2b579a", doc: "#2b579a",
+      pptx: "#c4492b", ppt: "#c4492b",
+      pdf: "#d32f2f",
+      zip: "#6b7280", rar: "#6b7280", "7z": "#6b7280",
+      txt: "#64748b", md: "#64748b",
+      py: "#3776ab", js: "#c9a400", json: "#7c5cff"
+    };
+
+    const DOWNLOAD_ICON =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
+      'stroke-linecap="round" stroke-linejoin="round">' +
+      '<path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/></svg>';
+
+    function detectRepo() {
+      if (OWNER_OVERRIDE && REPO_OVERRIDE) {
+        return { owner: OWNER_OVERRIDE, repo: REPO_OVERRIDE };
+      }
+      const host = location.hostname;
+      if (!host.endsWith(".github.io")) return null;
+      const owner = host.split(".")[0];
+      const first = location.pathname.split("/").filter(Boolean)[0];
+      // Project site: /repo-name/ ; user site: root of owner.github.io
+      const repo = first && !first.includes(".") ? first : host;
+      return { owner, repo };
+    }
+
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    }
+
+    function getExt(name) {
+      const i = name.lastIndexOf(".");
+      return i > 0 ? name.slice(i + 1).toLowerCase() : "";
+    }
+
+    function showStatus(message) {
+      const content = document.getElementById("content");
+      content.innerHTML = "";
+      const div = document.createElement("div");
+      div.className = "status";
+      div.textContent = message;
+      content.appendChild(div);
+    }
+
+    function render(files) {
+      const subtitle = document.getElementById("subtitle");
+      const content = document.getElementById("content");
+
+      if (files.length === 0) {
+        subtitle.textContent = "Nothing here yet.";
+        showStatus("No files available to download.");
+        return;
+      }
+
+      subtitle.textContent =
+        files.length === 1 ? "1 file available" : files.length + " files available";
+
+      const list = document.createElement("div");
+      list.className = "list";
+
+      files.forEach(function (file) {
+        const ext = getExt(file.name);
+
+        const row = document.createElement("div");
+        row.className = "row";
+
+        const badge = document.createElement("div");
+        badge.className = "badge";
+        badge.style.background = COLORS[ext] || "#2563eb";
+        badge.textContent = ext ? ext.slice(0, 4) : "file";
+
+        const info = document.createElement("div");
+        info.className = "info";
+
+        const name = document.createElement("div");
+        name.className = "name";
+        name.textContent = file.name;
+        name.title = file.name;
+
+        const size = document.createElement("div");
+        size.className = "size";
+        size.textContent = formatSize(file.size);
+
+        info.appendChild(name);
+        info.appendChild(size);
+
+        const btn = document.createElement("a");
+        btn.className = "btn";
+        // Relative, same-origin link so the download attribute is honored.
+        btn.href = encodeURIComponent(file.name);
+        btn.setAttribute("download", file.name);
+        btn.innerHTML = DOWNLOAD_ICON + "<span>Download</span>";
+
+        row.appendChild(badge);
+        row.appendChild(info);
+        row.appendChild(btn);
+        list.appendChild(row);
+      });
+
+      content.innerHTML = "";
+      content.appendChild(list);
+    }
+
+    async function load() {
+      const target = detectRepo();
+      if (!target) {
+        document.getElementById("subtitle").textContent = "Setup needed";
+        showStatus("Could not detect the repository. Fill in OWNER_OVERRIDE and REPO_OVERRIDE in the script.");
+        return;
+      }
+
+      try {
+        const url = "https://api.github.com/repos/" + target.owner + "/" + target.repo + "/contents/";
+        const res = await fetch(url, { headers: { Accept: "application/vnd.github+json" } });
+
+        if (res.status === 403) throw new Error("GitHub's rate limit was hit. Try again in a bit.");
+        if (!res.ok) throw new Error("Could not load the file list (HTTP " + res.status + ").");
+
+        const items = await res.json();
+        const files = items
+          .filter(function (item) {
+            return item.type === "file" &&
+                   !item.name.startsWith(".") &&
+                   !EXCLUDE.includes(item.name.toLowerCase());
+          })
+          .sort(function (a, b) {
+            return a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+          });
+
+        render(files);
+      } catch (err) {
+        document.getElementById("subtitle").textContent = "Something went wrong";
+        showStatus(err.message);
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>
