@@ -143,7 +143,7 @@
       font-size: 0.9rem;
       font-weight: 600;
       border-radius: 10px;
-      transition: background 0.15s ease, transform 0.15s ease;
+      transition: background 0.15s ease, transform 0.15s ease, opacity 0.15s ease;
     }
 
     .btn:hover {
@@ -153,6 +153,11 @@
 
     .btn:active {
       transform: translateY(0);
+    }
+
+    .btn.busy {
+      opacity: 0.6;
+      pointer-events: none;
     }
 
     .btn svg {
@@ -260,6 +265,39 @@
       content.appendChild(div);
     }
 
+    // Fetches the file as raw bytes and saves it with a generic binary type,
+    // so the browser can't preview it or hand it to Excel Online.
+    async function forceDownload(btn, filename) {
+      const label = btn.querySelector("span");
+      const originalLabel = label ? label.textContent : "";
+      btn.classList.add("busy");
+      if (label) label.textContent = "Downloading…";
+
+      try {
+        const res = await fetch(encodeURIComponent(filename), { cache: "no-store" });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+
+        const blob = await res.blob();
+        const forced = new Blob([blob], { type: "application/octet-stream" });
+        const blobUrl = URL.createObjectURL(forced);
+
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+
+        setTimeout(function () { URL.revokeObjectURL(blobUrl); }, 10000);
+      } catch (err) {
+        // Fall back to the plain link behavior if the fetch fails.
+        window.location.href = encodeURIComponent(filename);
+      } finally {
+        btn.classList.remove("busy");
+        if (label) label.textContent = originalLabel;
+      }
+    }
+
     function render(files) {
       const subtitle = document.getElementById("subtitle");
       const content = document.getElementById("content");
@@ -304,10 +342,14 @@
 
         const btn = document.createElement("a");
         btn.className = "btn";
-        // Relative, same-origin link so the download attribute is honored.
+        // Plain link kept as a fallback; the click handler below overrides it.
         btn.href = encodeURIComponent(file.name);
         btn.setAttribute("download", file.name);
         btn.innerHTML = DOWNLOAD_ICON + "<span>Download</span>";
+        btn.addEventListener("click", function (e) {
+          e.preventDefault();
+          forceDownload(btn, file.name);
+        });
 
         row.appendChild(badge);
         row.appendChild(info);
